@@ -288,9 +288,9 @@ body.modal-open .viewport-container {
   display: none;
 }
 
-/* Layer 1: Floating URL Pill (Matches Reference Screen 1) */
+/* Layer 1: Floating URL Pill (Matches Reference Screen 1) - Hidden by default, displayed only on web pages or active search */
 .url-capsule-bar {
-  display: flex;
+  display: none;
   align-items: center;
   height: 46px;
   margin: 0 12px 10px;
@@ -799,7 +799,7 @@ body.is-web-page .bottom-dock > * {
 }
 
 body.is-web-page .bottom-nav-bar {
-  background-color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.76) !important;
   backdrop-filter: blur(var(--dock-blur-val, 28px)) saturate(190%) !important;
   -webkit-backdrop-filter: blur(var(--dock-blur-val, 28px)) saturate(190%) !important;
   border: none !important;
@@ -808,7 +808,7 @@ body.is-web-page .bottom-nav-bar {
 }
 
 [data-theme="dark"] body.is-web-page .bottom-nav-bar {
-  background-color: var(--bg-main) !important;
+  background-color: rgba(18, 20, 26, 0.78) !important;
   backdrop-filter: blur(var(--dock-blur-val, 28px)) saturate(190%) !important;
   -webkit-backdrop-filter: blur(var(--dock-blur-val, 28px)) saturate(190%) !important;
   border: none !important;
@@ -817,24 +817,24 @@ body.is-web-page .bottom-nav-bar {
 }
 
 body.is-web-page .url-capsule-bar {
-  background-color: rgba(255, 255, 255, 0.78) !important;
+  background-color: rgba(255, 255, 255, 0.76) !important;
   backdrop-filter: blur(var(--capsule-blur-val, 24px)) saturate(190%) !important;
   -webkit-backdrop-filter: blur(var(--capsule-blur-val, 24px)) saturate(190%) !important;
-  border: 1px solid rgba(0, 0, 0, 0.10) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
   box-shadow: none !important;
 }
 
 [data-theme="dark"] body.is-web-page .url-capsule-bar {
-  background-color: rgba(26, 26, 32, 0.82) !important;
+  background-color: rgba(26, 28, 34, 0.78) !important;
   backdrop-filter: blur(var(--capsule-blur-val, 24px)) saturate(190%) !important;
   -webkit-backdrop-filter: blur(var(--capsule-blur-val, 24px)) saturate(190%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
   box-shadow: none !important;
 }
 
 /* Frosted Glass Blurred Footer for Internal Pages (Home, Bookmarks, History, Settings) */
 body.is-internal-page .bottom-nav-bar {
-  background-color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.76) !important;
   backdrop-filter: blur(var(--dock-blur-val, 28px)) saturate(190%) !important;
   -webkit-backdrop-filter: blur(var(--dock-blur-val, 28px)) saturate(190%) !important;
   border: none !important;
@@ -843,30 +843,36 @@ body.is-internal-page .bottom-nav-bar {
 }
 
 [data-theme="dark"] body.is-internal-page .bottom-nav-bar {
-  background-color: var(--bg-main) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  background-color: rgba(18, 20, 26, 0.78) !important;
+  backdrop-filter: blur(var(--dock-blur-val, 28px)) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(var(--dock-blur-val, 28px)) saturate(190%) !important;
   border: none !important;
   border-top: none !important;
   box-shadow: none !important;
 }
 
 body.is-internal-page .url-capsule-bar {
-  background-color: rgba(255, 255, 255, 0.75) !important;
+  background-color: rgba(255, 255, 255, 0.76) !important;
   backdrop-filter: blur(var(--capsule-blur-val, 24px)) saturate(190%) !important;
   -webkit-backdrop-filter: blur(var(--capsule-blur-val, 24px)) saturate(190%) !important;
   border: 1px solid rgba(0, 0, 0, 0.08) !important;
 }
 
 [data-theme="dark"] body.is-internal-page .url-capsule-bar {
-  background-color: var(--bg-input) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(26, 28, 34, 0.78) !important;
+  backdrop-filter: blur(var(--capsule-blur-val, 24px)) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(var(--capsule-blur-val, 24px)) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
   box-shadow: none !important;
 }
 
-/* On Home Page & All Internal Subpages: Hide floating bottom url capsule bar */
+/* Show floating URL capsule bar ONLY on web pages or active search */
+body.is-web-page:not(.is-home-page):not(.is-internal-page) .url-capsule-bar,
+body.search-active .url-capsule-bar {
+  display: flex !important;
+}
+
+/* On Home Page & All Internal Subpages: Strictly hide floating bottom url capsule bar */
 body.is-home-page:not(.search-active) .url-capsule-bar,
 body.is-internal-page:not(.search-active) .url-capsule-bar,
 html.is-home-page body:not(.search-active) .url-capsule-bar,
@@ -952,27 +958,39 @@ html.is-internal-page body:not(.search-active) .url-capsule-bar {
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .nav-icon-btn:hover {
-    opacity: 1;
-    background-color: var(--bg-hover, rgba(0, 0, 0, 0.05));
-  }
-}
-
-.nav-icon-btn:active {
-  transform: scale(0.9);
-  opacity: 1;
-  background-color: var(--bg-hover, rgba(0, 0, 0, 0.06));
-}
-
+.nav-icon-btn,
+.nav-icon-btn:hover,
 .nav-icon-btn:focus,
 .nav-icon-btn:focus-visible {
   outline: none !important;
+  background: transparent !important;
   background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.nav-icon-btn:active {
+  transform: scale(0.88) !important;
+  opacity: 0.55 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-icon-btn:hover {
+    opacity: 1;
+    background: transparent !important;
+    background-color: transparent !important;
+  }
 }
 
 @media (hover: none), (pointer: coarse) {
-  .nav-icon-btn:hover {
+  .nav-icon-btn,
+  .nav-icon-btn:hover,
+  .nav-icon-btn:active,
+  .nav-icon-btn:focus {
+    background: transparent !important;
     background-color: transparent !important;
   }
 }
@@ -2136,23 +2154,42 @@ body.tabs-tray-open .bottom-dock {
   pointer-events: none;
 }
 
+.opera-dock-btn:not(.nav-plus-btn),
+.opera-dock-btn:not(.nav-plus-btn):hover,
+.opera-dock-btn:not(.nav-plus-btn):focus,
+.opera-dock-btn:not(.nav-plus-btn):focus-visible {
+  outline: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.opera-dock-btn:not(.nav-plus-btn):active {
+  transform: scale(0.88) !important;
+  opacity: 0.55 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .opera-dock-btn:hover {
-    background: rgba(0, 0, 0, 0.06);
+  .opera-dock-btn:not(.nav-plus-btn):hover {
     opacity: 1;
     color: var(--text-main, #000000);
+    background: transparent !important;
+    background-color: transparent !important;
   }
 }
 
-.opera-dock-btn:active {
-  transform: scale(0.92);
-  background: rgba(0, 0, 0, 0.06);
-}
-
-.opera-dock-btn:focus,
-.opera-dock-btn:focus-visible {
-  outline: none !important;
-  background: transparent !important;
+@media (hover: none), (pointer: coarse) {
+  .opera-dock-btn:not(.nav-plus-btn),
+  .opera-dock-btn:not(.nav-plus-btn):hover,
+  .opera-dock-btn:not(.nav-plus-btn):active,
+  .opera-dock-btn:not(.nav-plus-btn):focus {
+    background: transparent !important;
+    background-color: transparent !important;
+  }
 }
 
 @media (hover: none), (pointer: coarse) {
@@ -4066,7 +4103,7 @@ body.search-active .suggestions-dropdown {
   position: relative;
   background-color: #121826;
   color: #ffffff;
-  padding-bottom: 120px;
+  padding-bottom: 64px;
 }
 
 .dine-hero-bg {
@@ -4170,7 +4207,7 @@ body.search-active .suggestions-dropdown {
   overflow-y: auto;
   background-color: #ffffff;
   color: #0f1419;
-  padding-bottom: 120px;
+  padding-bottom: 64px;
 }
 
 .twitter-banner {
@@ -4793,7 +4830,7 @@ input:checked + .toggle-slider:before {
   width: 100%;
   height: 100%;
   overflow-y: auto;
-  padding-bottom: calc(72px + max(var(--safe-bottom), 12px));
+  padding-bottom: calc(56px + max(var(--safe-bottom, 0px), 8px));
   background-color: var(--subpage-bg);
 }
 
@@ -12462,10 +12499,22 @@ html[data-theme] body:not(.is-private-tab) .capsule-shield-btn .shield-badge-dot
   box-shadow: none !important;
 }
 
-/* Bottom Navigation Bar: Pure White in Light Mode, Zero Dividing Lines */
+/* Bottom Navigation Bar: Translucent Frosted Glass with Blur, Zero Dividing Lines */
 html:not([data-theme="dark"]) body:not(.is-private-tab) :is(.bottom-nav-bar, .tabs-bottom-nav) {
-  background-color: #ffffff !important;
-  background: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.76) !important;
+  background: rgba(255, 255, 255, 0.76) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  border: none !important;
+  border-top: none !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] body:not(.is-private-tab) :is(.bottom-nav-bar, .tabs-bottom-nav) {
+  background-color: rgba(18, 20, 26, 0.78) !important;
+  background: rgba(18, 20, 26, 0.78) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
   border: none !important;
   border-top: none !important;
   box-shadow: none !important;

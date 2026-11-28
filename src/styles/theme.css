@@ -17,14 +17,14 @@
   --glass-blur: blur(24px);
 
   /* URL Capsule Bar (Frosted Glass) */
-  --capsule-bg: rgba(255, 255, 255, 0.82);
-  --capsule-border: rgba(255, 255, 255, 0.65);
+  --capsule-bg: rgba(255, 255, 255, 0.78);
+  --capsule-border: rgba(0, 0, 0, 0.08);
   --capsule-shadow: none;
   --capsule-text: #000000;
   --capsule-muted: #8e8e93;
 
   /* Bottom Nav Bar (Frosted Glass Footer) */
-  --nav-bar-bg: #ffffff;
+  --nav-bar-bg: rgba(255, 255, 255, 0.78);
   --nav-bar-border: transparent;
   --nav-icon-color: #000000;
   --nav-icon-muted: #666666;
@@ -120,13 +120,13 @@
   --glass-border-subtle: rgba(255, 255, 255, 0.05);
   --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.8);
 
-  --capsule-bg: #1b1e24;
-  --capsule-border: rgba(255, 255, 255, 0.08);
+  --capsule-bg: rgba(26, 28, 34, 0.78);
+  --capsule-border: rgba(255, 255, 255, 0.10);
   --capsule-shadow: none;
   --capsule-text: #eef0f4;
   --capsule-muted: #9ba2af;
 
-  --nav-bar-bg: #101114;
+  --nav-bar-bg: rgba(18, 20, 26, 0.78);
   --nav-bar-border: transparent;
   --nav-icon-color: #eef0f4;
   --nav-icon-muted: #929aa8;

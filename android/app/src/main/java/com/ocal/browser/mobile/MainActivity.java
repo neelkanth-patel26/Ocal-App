@@ -1651,7 +1651,7 @@ public class MainActivity extends BridgeActivity {
         runOnUiThread(() -> {
             try {
                 int topOffset = statusBarHeightPx + (isDockTop ? dockHeightPx : 0);
-                int bottomOffset = isDockTop ? 0 : dockHeightPx;
+                int bottomOffset = 0;
                 if (browserSlideContainer != null) {
                     ViewGroup.LayoutParams rawLp = browserSlideContainer.getLayoutParams();
                     if (rawLp instanceof ViewGroup.MarginLayoutParams) {

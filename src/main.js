@@ -694,15 +694,19 @@ class OcalMobileApp {
   }
 
   bindBottomNavEvents() {
-    // Clear focus after touch release so click background animation never sticks on mobile
-    document.addEventListener('pointerup', (e) => {
+    // Immediately clear focus & active state on touch/pointer release so click backgrounds never stick
+    const clearBtnFocus = (e) => {
       const btn = e.target.closest('button, .nav-icon-btn, .opera-dock-btn, [role="button"]');
       if (btn) {
+        try { btn.blur(); } catch {}
         setTimeout(() => {
           try { btn.blur(); } catch {}
-        }, 60);
+        }, 16);
       }
-    }, { passive: true });
+    };
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(evt => {
+      document.addEventListener(evt, clearBtnFocus, { passive: true });
+    });
 
     document.getElementById('nav-history')?.addEventListener('click', (e) => {
       try { e.currentTarget?.blur(); } catch {}
