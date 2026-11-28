@@ -1,13 +1,27 @@
 // Ocal Browser - GitHub Release Tracker & Automatic Update System
 import { DownloadsManager } from '../components/DownloadsManager.js';
 
-export const APP_VERSION = '3.2.0';
+export const APP_VERSION = '3.2.3';
 export const GITHUB_REPO = 'neelkanth-patel26/Ocal-App';
 export const GITHUB_API_RELEASES = `https://api.github.com/repos/${GITHUB_REPO}/releases`;
 export const GITHUB_RELEASES_WEB = `https://github.com/${GITHUB_REPO}/releases`;
 
 // Built-in fallback catalog when offline or before any GitHub releases are published
 const BUNDLED_CATALOG = [
+  {
+    tag_name: 'v3.2.3',
+    name: 'Ocal Mobile Browser v3.2.3',
+    published_at: '2026-11-28T21:45:00Z',
+    body: `### What's New in v3.2.3\n- 🚀 Integrated in-app auto-update system with live download progress and instant package installation\n- 🔄 Clean restart and seamless package installer launch\n- 🛡️ Resolved floating search bar overlap on internal subpages and web pages\n- 🎨 Refined minimalist Apple/Opera mobile layout with zero Material 3 clutter`,
+    html_url: GITHUB_RELEASES_WEB,
+    assets: [
+      {
+        name: 'Ocal-Browser-v3.2.3.apk',
+        size: 4824300,
+        browser_download_url: `${GITHUB_RELEASES_WEB}/download/v3.2.3/Ocal-Browser-v3.2.3.apk`
+      }
+    ]
+  },
   {
     tag_name: 'v3.2.0',
     name: 'Ocal Mobile Browser v3.2.0',

@@ -1650,8 +1650,8 @@ public class MainActivity extends BridgeActivity {
     private void updateBrowserMargins() {
         runOnUiThread(() -> {
             try {
-                int topOffset = statusBarHeightPx;
-                int bottomOffset = 0;
+                int topOffset = statusBarHeightPx + (isDockTop ? dockHeightPx : 0);
+                int bottomOffset = isDockTop ? 0 : dockHeightPx;
                 if (browserSlideContainer != null) {
                     ViewGroup.LayoutParams rawLp = browserSlideContainer.getLayoutParams();
                     if (rawLp instanceof ViewGroup.MarginLayoutParams) {

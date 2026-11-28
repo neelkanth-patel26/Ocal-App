@@ -96,6 +96,7 @@ class OcalMobileApp {
           document.body.classList.add('is-internal-page');
         }
         this.updateStatusBarTheme();
+        if (this.syncDockLayout) this.syncDockLayout();
         this.checkCurrentTabBookmarked();
 
         if (omniboxInput && document.activeElement !== omniboxInput) {
@@ -1968,14 +1969,16 @@ class OcalMobileApp {
     // Synchronize bottom dock layout dimensions to native Android webview
     this.syncDockLayout = () => {
       if (document.body.classList.contains('search-active')) return;
-      const dock = document.getElementById('bottom-dock');
-      if (window.OcalNative && dock) {
-        const isTop = document.documentElement.getAttribute('data-address-bar') === 'top';
-        const rect = dock.getBoundingClientRect();
-        const density = window.devicePixelRatio || 1;
-        const heightPx = Math.round(rect.height * density);
-        window.OcalNative.setDockLayout(heightPx, isTop);
-      }
+      requestAnimationFrame(() => {
+        const dock = document.getElementById('bottom-dock');
+        if (window.OcalNative && dock) {
+          const isTop = document.documentElement.getAttribute('data-address-bar') === 'top';
+          const rect = dock.getBoundingClientRect();
+          const density = window.devicePixelRatio || 1;
+          const heightPx = Math.round(rect.height * density);
+          window.OcalNative.setDockLayout(heightPx, isTop);
+        }
+      });
     };
     this.syncDockLayout();
     window.addEventListener('resize', () => {
