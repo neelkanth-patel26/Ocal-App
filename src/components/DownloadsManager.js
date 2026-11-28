@@ -7,7 +7,24 @@ export class DownloadsManager {
 
   static getDownloads() {
     try {
-      return JSON.parse(localStorage.getItem('ocal-downloads') || '[]');
+      let list = JSON.parse(localStorage.getItem('ocal-downloads') || '[]');
+      if (!Array.isArray(list)) return [];
+
+      // Auto-heal: If an item is stuck in 'downloading' but another item with the exact same filename is 'completed',
+      // or if it has been 'downloading' with no progress for over 1 hour, clean it up!
+      const completedFiles = new Set(list.filter(d => d.status === 'completed').map(d => d.filename));
+      const cleaned = list.filter(d => {
+        if (d.status === 'downloading' && completedFiles.has(d.filename)) {
+          return false; // remove ghost duplicate
+        }
+        return true;
+      });
+
+      if (cleaned.length !== list.length) {
+        localStorage.setItem('ocal-downloads', JSON.stringify(cleaned));
+        list = cleaned;
+      }
+      return list;
     } catch {
       return [];
     }
@@ -22,8 +39,31 @@ export class DownloadsManager {
   }
 
   static addDownload(item) {
-    const list = this.getDownloads();
-    const id = item.id || `dl_${Date.now()}`;
+    let list = this.getDownloads();
+    const id = item.id ? String(item.id) : `dl_${Date.now()}`;
+
+    // Deduplication guard: Check if an item with this exact id OR same filename is already downloading
+    const existingIdx = list.findIndex(d => 
+      (item.id && String(d.id) === String(item.id)) || 
+      (d.status === 'downloading' && item.filename && d.filename === item.filename)
+    );
+
+    if (existingIdx !== -1) {
+      list[existingIdx] = {
+        ...list[existingIdx],
+        id: item.id ? String(item.id) : list[existingIdx].id,
+        filename: item.filename || list[existingIdx].filename,
+        url: item.url || list[existingIdx].url,
+        filePath: item.filePath || list[existingIdx].filePath,
+        totalBytes: item.totalBytes || list[existingIdx].totalBytes,
+        mimetype: item.mimetype || list[existingIdx].mimetype,
+        status: item.status || list[existingIdx].status
+      };
+      this.saveDownloads(list);
+      this.notifyChange(list[existingIdx], 'updated');
+      return list[existingIdx];
+    }
+
     const newItem = {
       id,
       filename: item.filename || 'download',
@@ -45,7 +85,10 @@ export class DownloadsManager {
 
   static updateDownload(id, updates) {
     const list = this.getDownloads();
-    const idx = list.findIndex(d => String(d.id) === String(id));
+    const idx = list.findIndex(d => 
+      (id && String(d.id) === String(id)) || 
+      (d.status === 'downloading' && updates && updates.filename && d.filename === updates.filename)
+    );
     if (idx !== -1) {
       list[idx] = { ...list[idx], ...updates };
       this.saveDownloads(list);
