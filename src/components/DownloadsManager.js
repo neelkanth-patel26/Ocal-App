@@ -113,14 +113,21 @@ export class DownloadsManager {
           status: 'downloading'
         });
       } else if (event.type === 'DOWNLOAD_FINISHED') {
-        DownloadsManager.updateDownload(event.downloadId, {
+        const item = DownloadsManager.updateDownload(event.downloadId, {
           status: event.success ? 'completed' : 'failed',
           progress: 100,
           totalBytes: event.totalBytes || 0,
           filePath: event.filePath
         });
-        if (window.ocalApp && typeof window.ocalApp.showToast === 'function') {
-          window.ocalApp.showToast(event.success ? `Downloaded ${event.filename}` : `Download failed: ${event.filename}`, event.success ? 'check' : 'alert');
+        const isApk = (event.filename && event.filename.toLowerCase().endsWith('.apk')) || (event.mimetype && event.mimetype.includes('android.package-archive'));
+        if (event.success && isApk && window.OcalNative && typeof window.OcalNative.installApk === 'function') {
+          if (window.ocalApp && typeof window.ocalApp.showToast === 'function') {
+            window.ocalApp.showToast(`Package downloaded. Tap Downloads to install.`, 'download');
+          }
+        } else {
+          if (window.ocalApp && typeof window.ocalApp.showToast === 'function') {
+            window.ocalApp.showToast(event.success ? `Downloaded ${event.filename}` : `Download failed: ${event.filename}`, event.success ? 'check' : 'alert');
+          }
         }
       }
     };

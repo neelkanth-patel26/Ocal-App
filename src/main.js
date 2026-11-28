@@ -75,6 +75,10 @@ class OcalMobileApp {
         document.documentElement.classList.toggle('is-private-tab', Boolean(activeTab.isIncognito));
         document.body.classList.toggle('is-private-tab', Boolean(activeTab.isIncognito));
 
+        const isHome = !activeTab.url || activeTab.url === 'ocal://home' || activeTab.url === 'ocal://';
+        document.documentElement.classList.toggle('is-home-page', isHome);
+        document.body.classList.toggle('is-home-page', isHome);
+
         const isWeb = activeTab.url && !activeTab.url.startsWith('ocal://');
         if (isWeb) {
           document.documentElement.classList.add('is-web-page');
@@ -422,7 +426,21 @@ class OcalMobileApp {
       }
     });
 
+    const dismissShieldPopover = () => {
+      const sp = document.getElementById('shield-popover');
+      if (sp?.classList.contains('visible')) {
+        sp.classList.remove('visible');
+        this.syncOverlayState();
+      }
+    };
+
+    omniboxInput.addEventListener('pointerdown', () => {
+      dismissShieldPopover();
+      enterSearchMode();
+    });
+
     omniboxInput.addEventListener('focus', () => {
+      dismissShieldPopover();
       enterSearchMode();
       this.positionSuggestionsDropdown();
       requestAnimationFrame(resetScroll);
@@ -431,6 +449,7 @@ class OcalMobileApp {
     });
 
     omniboxInput.addEventListener('click', () => {
+      dismissShieldPopover();
       enterSearchMode();
       requestAnimationFrame(resetScroll);
       setTimeout(resetScroll, 50);
@@ -441,6 +460,7 @@ class OcalMobileApp {
       if (e.target.closest('#nav-back, #nav-forward, #nav-reload, #capsule-cancel-btn, #capsule-clear-btn, #capsule-mic-btn, #capsule-shield-btn, #capsule-bookmark-btn, #capsule-reader-btn')) {
         return;
       }
+      dismissShieldPopover();
       enterSearchMode();
       omniboxInput.focus();
       requestAnimationFrame(resetScroll);
@@ -673,25 +693,40 @@ class OcalMobileApp {
   }
 
   bindBottomNavEvents() {
-    document.getElementById('nav-history')?.addEventListener('click', () => {
+    // Clear focus after touch release so click background animation never sticks on mobile
+    document.addEventListener('pointerup', (e) => {
+      const btn = e.target.closest('button, .nav-icon-btn, .opera-dock-btn, [role="button"]');
+      if (btn) {
+        setTimeout(() => {
+          try { btn.blur(); } catch {}
+        }, 60);
+      }
+    }, { passive: true });
+
+    document.getElementById('nav-history')?.addEventListener('click', (e) => {
+      try { e.currentTarget?.blur(); } catch {}
       this.tabManager.navigateTab(this.tabManager.activeTabId, 'ocal://history');
     });
 
-    document.getElementById('nav-bookmarks')?.addEventListener('click', () => {
+    document.getElementById('nav-bookmarks')?.addEventListener('click', (e) => {
+      try { e.currentTarget?.blur(); } catch {}
       this.tabManager.navigateTab(this.tabManager.activeTabId, 'ocal://bookmarks');
     });
 
-    document.getElementById('nav-new-tab')?.addEventListener('click', () => {
+    document.getElementById('nav-new-tab')?.addEventListener('click', (e) => {
+      try { e.currentTarget?.blur(); } catch {}
       const activeTab = this.tabManager?.getActiveTab();
       const isPriv = Boolean(activeTab?.isIncognito);
       this.tabManager.createTab('ocal://home', isPriv);
     });
 
-    document.getElementById('nav-tabs')?.addEventListener('click', () => {
+    document.getElementById('nav-tabs')?.addEventListener('click', (e) => {
+      try { e.currentTarget?.blur(); } catch {}
       this.openTabsTray();
     });
 
-    document.getElementById('nav-menu')?.addEventListener('click', () => {
+    document.getElementById('nav-menu')?.addEventListener('click', (e) => {
+      try { e.currentTarget?.blur(); } catch {}
       const menuSheet = document.getElementById('menu-sheet');
       if (menuSheet && menuSheet.classList.contains('visible')) {
         this.closeAllSheets();
@@ -700,7 +735,8 @@ class OcalMobileApp {
       }
     });
 
-    document.getElementById('dock-left-brand')?.addEventListener('click', () => {
+    document.getElementById('dock-left-brand')?.addEventListener('click', (e) => {
+      try { e.currentTarget?.blur(); } catch {}
       this.tabManager.navigateTab(this.tabManager.activeTabId, 'ocal://home');
     });
   }
@@ -762,14 +798,16 @@ class OcalMobileApp {
       this.openCyberShieldSheet();
     });
 
-    document.addEventListener('click', (e) => {
+    const closeShieldOnOutside = (e) => {
       if (!e.target.closest('#shield-popover') && !e.target.closest('#capsule-shield-btn')) {
         if (popover?.classList.contains('visible')) {
           popover.classList.remove('visible');
           this.syncOverlayState();
         }
       }
-    });
+    };
+    document.addEventListener('click', closeShieldOnOutside);
+    document.addEventListener('pointerdown', closeShieldOnOutside);
   }
 
   bindTabsTray() {

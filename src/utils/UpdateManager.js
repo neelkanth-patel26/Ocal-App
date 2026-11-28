@@ -198,44 +198,302 @@ export class UpdateManager {
     return release.assets.find(a => a.name && a.name.toLowerCase().endsWith('.apk')) || null;
   }
 
-  // Triggers download and installation of a release APK
+  // Checks if the app has permission to install packages
+  static canInstallPackages() {
+    try {
+      if (window.OcalNative && typeof window.OcalNative.canInstallPackages === 'function') {
+        return window.OcalNative.canInstallPackages();
+      }
+    } catch {}
+    return true;
+  }
+
+  // Requests permission to install unknown apps (Android 8.0+)
+  static requestInstallPermission() {
+    try {
+      if (window.OcalNative && typeof window.OcalNative.requestInstallPermission === 'function') {
+        window.OcalNative.requestInstallPermission();
+      }
+    } catch {}
+  }
+
+  // Executes APK installer via Android PackageInstaller
+  static installApk(filePath) {
+    try {
+      if (window.OcalNative && typeof window.OcalNative.installApk === 'function') {
+        window.OcalNative.installApk(filePath);
+        return true;
+      }
+    } catch (e) {
+      console.warn('[UpdateManager] installApk failed', e);
+    }
+    return false;
+  }
+
+  // Restarts the Android app
+  static restartApp() {
+    try {
+      if (window.OcalNative && typeof window.OcalNative.restartApp === 'function') {
+        window.OcalNative.restartApp();
+        return;
+      }
+    } catch (e) {
+      console.warn('[UpdateManager] restartApp failed', e);
+    }
+    window.location.reload();
+  }
+
+  // Triggers download and live in-app execution of update
   static downloadAndInstall(release) {
+    this.showUpdateProgressModal(release);
+  }
+
+  // Interactive Live In-App Update Modal with Progress Bar, Auto-Install, and Restart
+  static showUpdateProgressModal(release) {
+    document.querySelectorAll('#ocal-update-progress-modal').forEach(m => m.remove());
+
     const apkAsset = this.getApkAsset(release);
     const targetUrl = apkAsset ? apkAsset.browser_download_url : (release.html_url || GITHUB_RELEASES_WEB);
-    const filename = apkAsset ? apkAsset.name : `ocal-browser-${release.tag_name || 'update'}.apk`;
+    const filename = apkAsset ? apkAsset.name : `Ocal-Browser-${release.tag_name || 'update'}.apk`;
+    const totalBytesExpected = apkAsset ? apkAsset.size : 0;
+    const tagName = release.tag_name || 'Latest';
+    let downloadedFilePath = 'Download/' + filename;
 
-    // 1. Android Native Download via DownloadManager
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay';
+    modal.id = 'ocal-update-progress-modal';
+    modal.style.display = 'flex';
+    modal.style.zIndex = '999999';
+
+    modal.innerHTML = `
+      <div class="modal-dialog-card update-modal-card update-progress-card">
+        <div class="modal-header">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="update-icon-squircle">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 16 12 12 8 16"></polyline>
+                <line x1="12" y1="12" x2="12" y2="21"></line>
+                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="modal-title">Software Update</div>
+              <div style="font-size:11.5px; color:var(--text-muted);">v${APP_VERSION} &rarr; ${escapeHtml(tagName)}</div>
+            </div>
+          </div>
+          <button class="modal-close-btn" id="update-progress-close" aria-label="Close dialog">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body update-modal-body" style="padding: 16px;">
+          <div class="update-progress-status-row">
+            <span class="update-status-pill" id="update-status-pill">Downloading...</span>
+            <span class="update-progress-percent" id="update-progress-percent">0%</span>
+          </div>
+
+          <div class="update-progress-track">
+            <div class="update-progress-bar" id="update-progress-bar" style="width: 0%;"></div>
+          </div>
+
+          <div class="update-progress-stats" id="update-progress-stats">
+            <span id="update-stat-left">Starting download...</span>
+            <span id="update-stat-right">${totalBytesExpected > 0 ? UpdateManager.formatBytes(totalBytesExpected) : ''}</span>
+          </div>
+
+          <div class="update-permission-box" id="update-permission-box" style="display:none; margin-top:12px;">
+            <div style="display:flex; align-items:flex-start; gap:8px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <div style="font-size:12px; line-height:1.4;">
+                Permission required: Allow Ocal Browser to install unknown apps to finish update.
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary" id="update-grant-perm-btn" style="margin-top:8px; width:100%; font-size:12px; padding:6px 10px;">
+              Grant Permission in Settings
+            </button>
+          </div>
+
+          <div class="update-file-info-row" style="margin-top:12px;">
+            <div class="update-file-name">${escapeHtml(filename)}</div>
+            <div class="update-file-meta">Package: ${escapeHtml(release.name || tagName)}</div>
+          </div>
+        </div>
+
+        <div class="modal-footer update-modal-footer" id="update-progress-footer">
+          <button type="button" class="btn btn-secondary" id="update-progress-dismiss">
+            Run in Background
+          </button>
+          <button type="button" class="btn btn-primary" id="update-main-action-btn" disabled style="opacity: 0.6; font-size:13px;">
+            Downloading...
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const statusPill = modal.querySelector('#update-status-pill');
+    const percentEl = modal.querySelector('#update-progress-percent');
+    const progressBar = modal.querySelector('#update-progress-bar');
+    const statLeft = modal.querySelector('#update-stat-left');
+    const statRight = modal.querySelector('#update-stat-right');
+    const permBox = modal.querySelector('#update-permission-box');
+    const footer = modal.querySelector('#update-progress-footer');
+    const mainActionBtn = modal.querySelector('#update-main-action-btn');
+
+    const checkPermissionState = () => {
+      const allowed = UpdateManager.canInstallPackages();
+      if (!allowed) {
+        permBox.style.display = 'block';
+      } else {
+        permBox.style.display = 'none';
+      }
+      return allowed;
+    };
+
+    modal.querySelector('#update-grant-perm-btn')?.addEventListener('click', () => {
+      UpdateManager.requestInstallPermission();
+    });
+
+    const onWindowFocus = () => {
+      checkPermissionState();
+    };
+    window.addEventListener('focus', onWindowFocus);
+
+    const closeModal = () => {
+      window.removeEventListener('focus', onWindowFocus);
+      if (removeDlListener) removeDlListener();
+      modal.remove();
+    };
+
+    modal.querySelector('#update-progress-close').addEventListener('click', closeModal);
+    modal.querySelector('#update-progress-dismiss').addEventListener('click', closeModal);
+
+    // Function to render Complete state and launch installer
+    let installAttempted = false;
+    const triggerInstallFlow = (filePath) => {
+      downloadedFilePath = filePath || downloadedFilePath;
+      statusPill.textContent = 'Ready to Install';
+      statusPill.className = 'update-status-pill success';
+      percentEl.textContent = '100%';
+      progressBar.style.width = '100%';
+      statLeft.textContent = 'Download Complete';
+      statRight.textContent = totalBytesExpected > 0 ? UpdateManager.formatBytes(totalBytesExpected) : 'Ready';
+
+      const hasPerm = checkPermissionState();
+
+      if (!installAttempted && hasPerm) {
+        installAttempted = true;
+        UpdateManager.installApk(downloadedFilePath);
+      }
+
+      footer.innerHTML = `
+        <button type="button" class="btn btn-secondary" id="update-manual-install-btn" style="font-size:12px; padding:9px 12px;">
+          Install Update
+        </button>
+        <button type="button" class="btn btn-primary" id="update-restart-btn" style="font-size:12px; padding:9px 14px; background:var(--accent-primary) !important; color:#fff !important; font-weight:700;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          Restart App
+        </button>
+      `;
+
+      footer.querySelector('#update-manual-install-btn')?.addEventListener('click', () => {
+        if (!UpdateManager.canInstallPackages()) {
+          UpdateManager.requestInstallPermission();
+          return;
+        }
+        UpdateManager.installApk(downloadedFilePath);
+      });
+
+      footer.querySelector('#update-restart-btn')?.addEventListener('click', () => {
+        UpdateManager.restartApp();
+      });
+    };
+
+    // Track download via DownloadsManager listener
+    let removeDlListener = null;
+    removeDlListener = DownloadsManager.addListener((item, type) => {
+      if (!item) return;
+      if (item.filename === filename || (item.url && item.url === targetUrl)) {
+        if (item.status === 'downloading') {
+          const pct = Math.max(0, Math.min(100, item.progress || 0));
+          progressBar.style.width = `${pct}%`;
+          percentEl.textContent = `${pct}%`;
+          statLeft.textContent = item.downloadedBytes ? `${UpdateManager.formatBytes(item.downloadedBytes)} downloaded` : 'Downloading...';
+          if (item.totalBytes) statRight.textContent = UpdateManager.formatBytes(item.totalBytes);
+        } else if (item.status === 'completed') {
+          triggerInstallFlow(item.filePath || ('Download/' + filename));
+        } else if (item.status === 'failed') {
+          statusPill.textContent = 'Download Failed';
+          statusPill.className = 'update-status-pill error';
+          statLeft.textContent = 'Error downloading update package';
+          footer.innerHTML = `
+            <button type="button" class="btn btn-secondary" id="update-retry-close">Close</button>
+            <button type="button" class="btn btn-primary" id="update-retry-btn" style="font-size:12px; padding:8px 14px;">Retry</button>
+          `;
+          footer.querySelector('#update-retry-close')?.addEventListener('click', closeModal);
+          footer.querySelector('#update-retry-btn')?.addEventListener('click', () => {
+            closeModal();
+            UpdateManager.downloadAndInstall(release);
+          });
+        }
+      }
+    });
+
+    // Start download
     if (window.OcalNative && typeof window.OcalNative.triggerDownload === 'function') {
       try {
         window.OcalNative.triggerDownload(targetUrl, filename, 'application/vnd.android.package-archive');
-        window.ocalApp?.showToast?.(`Downloading ${filename}... Check notification or Downloads to install.`, 'download');
       } catch (e) {
-        console.warn('[UpdateManager] Native download failed, falling back', e);
+        console.warn('[UpdateManager] triggerDownload error', e);
       }
+    } else {
+      // Non-native environment simulation & direct download fallback
+      try {
+        const a = document.createElement('a');
+        a.href = targetUrl;
+        a.download = filename;
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch {}
+
+      let simProgress = 10;
+      const simTimer = setInterval(() => {
+        simProgress += 20;
+        if (simProgress >= 100) {
+          clearInterval(simTimer);
+          triggerInstallFlow('Download/' + filename);
+        } else {
+          progressBar.style.width = `${simProgress}%`;
+          percentEl.textContent = `${simProgress}%`;
+          statLeft.textContent = `${UpdateManager.formatBytes((totalBytesExpected || 5000000) * (simProgress / 100))} downloaded`;
+        }
+      }, 350);
     }
 
-    // 2. Track in DownloadsManager
+    // Add entry to DownloadsManager
     try {
       DownloadsManager.addDownload({
         filename,
         url: targetUrl,
-        fileSize: apkAsset ? apkAsset.size : 0,
+        filePath: 'Download/' + filename,
+        fileSize: totalBytesExpected,
         mimetype: 'application/vnd.android.package-archive',
         status: 'downloading'
       });
     } catch {}
-
-    // 3. Fallback web download
-    if (!window.OcalNative) {
-      const a = document.createElement('a');
-      a.href = targetUrl;
-      a.download = filename;
-      a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.ocalApp?.showToast?.(`Downloading update from GitHub...`, 'download');
-    }
   }
 
   // Automatic Background Check on Startup

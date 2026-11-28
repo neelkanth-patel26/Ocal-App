@@ -102,7 +102,7 @@ public class MainActivity extends BridgeActivity {
     private boolean isCommitSlideAnimating = false;
     private boolean pageCommittedDuringSlide = false;
     private final Runnable peekSafetyFallback = this::revealCommittedPage;
-    private boolean hasWebOverlayOpen = false;
+    private volatile boolean hasWebOverlayOpen = false;
     private boolean webCanGoBack = false;
     private boolean webIsAtRoot = true;
     private OnBackPressedCallback systemBackCallback;
@@ -2323,6 +2323,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void setWebNavigationState(boolean canGoBack, boolean hasOverlayOpen, boolean isAtRoot) {
+            MainActivity.this.hasWebOverlayOpen = hasOverlayOpen;
             runOnUiThread(() -> {
                 MainActivity.this.hasWebOverlayOpen = hasOverlayOpen;
                 MainActivity.this.webCanGoBack = canGoBack;
@@ -2338,6 +2339,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void setOverlayOpen(boolean open) {
+            MainActivity.this.hasWebOverlayOpen = open;
             runOnUiThread(() -> {
                 MainActivity.this.hasWebOverlayOpen = open;
                 if (bridge != null && bridge.getWebView() != null) {
@@ -2686,6 +2688,129 @@ public class MainActivity extends BridgeActivity {
         public void triggerDownload(String url, String filename, String mimetype) {
             runOnUiThread(() -> {
                 handleDownload(url, null, filename != null ? "inline; filename=\"" + filename + "\"" : null, mimetype, 0);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean canInstallPackages() {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                return getPackageManager().canRequestPackageInstalls();
+            }
+            return true;
+        }
+
+        @JavascriptInterface
+        public void requestInstallPermission() {
+            runOnUiThread(() -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    if (!getPackageManager().canRequestPackageInstalls()) {
+                        try {
+                            Intent reqIntent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                            reqIntent.setData(Uri.parse("package:" + getPackageName()));
+                            reqIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(reqIntent);
+                        } catch (Throwable t) {
+                            android.util.Log.e("OcalBrowser", "Error requesting install permission", t);
+                        }
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void installApk(String filePath) {
+            runOnUiThread(() -> {
+                try {
+                    if (filePath == null || filePath.trim().isEmpty()) {
+                        android.util.Log.e("OcalBrowser", "installApk: empty file path");
+                        return;
+                    }
+
+                    // On Android 8.0+ (Oreo), check if app has permission to install unknown apps
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                        if (!getPackageManager().canRequestPackageInstalls()) {
+                            android.widget.Toast.makeText(MainActivity.this, "Please allow Ocal Browser to install updates", android.widget.Toast.LENGTH_LONG).show();
+                            Intent reqIntent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                            reqIntent.setData(Uri.parse("package:" + getPackageName()));
+                            reqIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(reqIntent);
+                            return;
+                        }
+                    }
+
+                    Uri apkUri = null;
+                    if (filePath.startsWith("content://")) {
+                        apkUri = Uri.parse(filePath);
+                    } else {
+                        File file = new File(filePath);
+                        if (!file.exists()) {
+                            // Check public Download directory
+                            File pubDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                            File candidate = new File(pubDir, file.getName());
+                            if (candidate.exists()) {
+                                file = candidate;
+                            } else {
+                                File appDownloads = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                                if (appDownloads != null) {
+                                    candidate = new File(appDownloads, file.getName());
+                                    if (candidate.exists()) {
+                                        file = candidate;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!file.exists()) {
+                            android.util.Log.e("OcalBrowser", "installApk: file does not exist: " + filePath);
+                            android.widget.Toast.makeText(MainActivity.this, "Installation file not found", android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                            String authority = getPackageName() + ".fileprovider";
+                            apkUri = FileProvider.getUriForFile(MainActivity.this, authority, file);
+                        } else {
+                            apkUri = Uri.fromFile(file);
+                        }
+                    }
+
+                    Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                    installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                    installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    installIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(installIntent);
+                } catch (Throwable t) {
+                    android.util.Log.e("OcalBrowser", "Error launching APK installer", t);
+                    android.widget.Toast.makeText(MainActivity.this, "Could not start installer: " + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void restartApp() {
+            runOnUiThread(() -> {
+                try {
+                    Context context = getApplicationContext();
+                    Intent intent = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                    if (intent != null) {
+                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        int flags = android.app.PendingIntent.FLAG_CANCEL_CURRENT;
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                            flags |= android.app.PendingIntent.FLAG_IMMUTABLE;
+                        }
+                        android.app.PendingIntent pendingIntent = android.app.PendingIntent.getActivity(context, 192837, intent, flags);
+                        android.app.AlarmManager mgr = (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                        if (mgr != null) {
+                            mgr.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 350, pendingIntent);
+                        }
+                        startActivity(intent);
+                        finishAffinity();
+                        System.exit(0);
+                    }
+                } catch (Throwable t) {
+                    android.util.Log.e("OcalBrowser", "Error restarting app", t);
+                }
             });
         }
 

@@ -327,6 +327,9 @@ export class TabManager {
 
     if (targetUrl.startsWith('ocal://') || targetUrl.includes('dineinstyle.com')) {
       // Internal page
+      const isHome = !targetUrl || targetUrl === 'ocal://home' || targetUrl === 'ocal://';
+      document.documentElement.classList.toggle('is-home-page', isHome);
+      document.body.classList.toggle('is-home-page', isHome);
       document.documentElement.classList.remove('is-web-page');
       document.body.classList.remove('is-web-page');
       document.body.classList.add('is-internal-page');
@@ -372,6 +375,8 @@ export class TabManager {
         tab.title = host;
         tab.frameWrapperEl.innerHTML = '';
         if (tab.id === this.activeTabId) {
+          document.documentElement.classList.remove('is-home-page');
+          document.body.classList.remove('is-home-page');
           document.documentElement.classList.add('is-web-page');
           document.body.classList.add('is-web-page');
           document.body.classList.remove('is-internal-page');
@@ -956,7 +961,6 @@ export class TabManager {
         row.innerHTML = `
           <div class="tab-list-favicon">
             ${faviconHtml}
-            ${tab.id === this.activeTabId ? '<div class="tab-list-active-dot"></div>' : ''}
           </div>
           <div class="tab-list-info">
             <div class="tab-list-title">${escapeHtml(displayTitle)}</div>
@@ -965,7 +969,7 @@ export class TabManager {
               <span class="tab-list-url">${escapeHtml(cleanUrl)}</span>
             </div>
           </div>
-          <button class="tab-list-close" data-id="${tab.id}" title="Close Tab">
+          <button class="tab-list-close" data-id="${tab.id}" title="Close Tab" aria-label="Close Tab">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>

@@ -245,6 +245,15 @@ export class InternalPages {
           </div>
         </div>
 
+        <!-- Home Search Trigger Pill -->
+        <div class="home-search-pill" id="private-home-search-trigger" role="button" tabindex="0" aria-label="Search privately or enter address">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span class="home-search-placeholder">Search privately or enter address</span>
+        </div>
+
         <!-- Section: Favorites (Squircle Monochrome Grid in Plum & Milk) -->
         <div class="opera-section-header">
           <div class="opera-section-label">Favorites</div>
@@ -329,6 +338,15 @@ export class InternalPages {
     `;
 
     // Bind clicks with subtle haptic response
+    container.querySelector('#private-home-search-trigger, #home-search-trigger')?.addEventListener('click', () => {
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch {}
+      const omni = document.getElementById('omnibox-input');
+      if (omni) {
+        omni.focus();
+        omni.click();
+      }
+    });
+
     container.querySelectorAll('.opera-dial-item').forEach(item => {
       item.addEventListener('click', () => {
         try { if (navigator.vibrate) navigator.vibrate(10); } catch {}
@@ -396,6 +414,15 @@ export class InternalPages {
             <img src="/assets/Dark.png" alt="Ocal Logo" class="opera-brand-logo-img dark-logo" />
           </div>
           <h1 class="opera-wordmark">Ocal</h1>
+        </div>
+
+        <!-- Home Search Trigger Pill -->
+        <div class="home-search-pill" id="home-search-trigger" role="button" tabindex="0" aria-label="Search or enter address">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span class="home-search-placeholder">Search or enter address</span>
         </div>
 
         <!-- Section: Favorites (Squircle Monochrome Grid) -->
@@ -483,6 +510,15 @@ export class InternalPages {
     `;
 
     // Bind clicks with subtle haptic response
+    container.querySelector('#private-home-search-trigger, #home-search-trigger')?.addEventListener('click', () => {
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch {}
+      const omni = document.getElementById('omnibox-input');
+      if (omni) {
+        omni.focus();
+        omni.click();
+      }
+    });
+
     container.querySelectorAll('.opera-dial-item').forEach(item => {
       item.addEventListener('click', () => {
         try { if (navigator.vibrate) navigator.vibrate(10); } catch {}
@@ -2327,7 +2363,11 @@ export class InternalPages {
                 </div>
                 <div class="dl-actions">
                   ${!isDownloading && !isFailed ? `
-                    <button class="dl-open-btn open-dl-btn" data-id="${escapeHtml(String(dl.id))}">Open</button>
+                    ${(dl.filename && dl.filename.toLowerCase().endsWith('.apk')) || (dl.mimetype && dl.mimetype.includes('android.package-archive')) ? `
+                      <button class="dl-open-btn open-dl-btn apk-install-btn" data-id="${escapeHtml(String(dl.id))}"><i class="fas fa-cube" style="font-size:11px; margin-right:4px;"></i>Install</button>
+                    ` : `
+                      <button class="dl-open-btn open-dl-btn" data-id="${escapeHtml(String(dl.id))}">Open</button>
+                    `}
                   ` : ''}
                   <button class="dl-copy-btn copy-dl-path" data-path="${escapeHtml(dl.filePath || ('Download/' + dl.filename))}" title="Copy File Location">
                     <i class="fas fa-copy"></i>
@@ -2349,7 +2389,10 @@ export class InternalPages {
           const id = btn.getAttribute('data-id');
           const dl = DownloadsManager.getDownloads().find(d => String(d.id) === String(id));
           if (dl) {
-            if (window.OcalNative && typeof window.OcalNative.openDownloadedFile === 'function') {
+            const isApk = (dl.filename && dl.filename.toLowerCase().endsWith('.apk')) || (dl.mimetype && dl.mimetype.includes('android.package-archive'));
+            if (isApk && window.OcalNative && typeof window.OcalNative.installApk === 'function') {
+              window.OcalNative.installApk(dl.filePath || dl.filename);
+            } else if (window.OcalNative && typeof window.OcalNative.openDownloadedFile === 'function') {
               window.OcalNative.openDownloadedFile(dl.filePath, dl.mimetype || '*/*');
             } else if (dl.url && dl.url.startsWith('http')) {
               window.open(dl.url, '_blank');
